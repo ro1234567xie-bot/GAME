@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>说法不一样的两张照片</title>
+<style>
+:root{
+  --bg:#08090d; --panel:#111318; --panel2:#171a21; --line:#252a35;
+  --txt:#e8eaf0; --muted:#8a90a0; --dim:#5a6070;
+  --amber:#f0b429; --blue:#5aa2ff; --red:#ff4d5e; --green:#3ddc97;
+  --purple:#a98bff;
+  --font:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--txt);font-family:var(--font);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+#app{position:relative;width:min(100vw,480px);height:min(100dvh,900px);background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+.hidden{display:none!important}
+#ticker{margin-top:8px;display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden}
+#ticker .live{color:var(--red);font-weight:700;flex:none}
+#ticker .live::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--red);margin-right:5px;vertical-align:middle;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+#ticker .txt{overflow:hidden;text-overflow:ellipsis}
+#ticker .heat{color:var(--amber);flex:none}
+#evidencePop{position:absolute;left:50%;top:44%;z-index:9;pointer-events:none;opacity:0;transform:translate(-50%,-50%);background:rgba(8,12,10,.96);border:2px solid var(--green);border-radius:10px;padding:12px 18px;text-align:center;min-width:190px;max-width:80%}
+#evidencePop .big{font-size:19px;font-weight:800;color:var(--green);letter-spacing:2px}
+#evidencePop .sm{font-size:10px;color:#cfe9db;margin-top:4px;line-height:1.5}
+#evidencePop.show{animation:popCard 1.6s ease-out}
+@keyframes popCard{0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-5deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(1deg)}20%{transform:translate(-50%,-50%) scale(1) rotate(0)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(.95)}}
+.grain{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:.13;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0px,rgba(255,255,255,.08) 1px,transparent 1px,transparent 3px)}
+
+.trend{border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.trend .th{background:var(--panel2);padding:8px 12px;font-size:10px;color:var(--amber);letter-spacing:2px;font-weight:700;display:flex;justify-content:space-between}
+.trend .tr{display:flex;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);font-size:11px}
+.trend .rk{color:var(--red);font-weight:800;font-size:13px;width:18px;flex:none}
+.trend .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trend .ht{color:var(--amber);font-size:10px;flex:none}
+.trend .tr.hot .nm{color:#fff;font-weight:700}
+.stamp{display:inline-block;border:2px solid var(--red);color:var(--red);font-size:14px;font-weight:800;padding:6px 12px;transform:rotate(-6deg);margin:4px 0 12px}
+
+/* ---------- shared ---------- */
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-family:var(--font);font-size:14px;padding:11px 16px;border-radius:10px;cursor:pointer;transition:.18s;letter-spacing:.5px}
+.btn:hover{border-color:#3d4557;background:#1c2029}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--amber);color:#1a1200;border-color:var(--amber);font-weight:700}
+.btn.primary:hover{background:#ffc344}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- title ---------- */
+#titleScreen{position:absolute;inset:0;z-index:40;background:#08090d;display:flex;flex-direction:column;padding:28px 26px;overflow-y:auto}
+.brandline{display:flex;align-items:center;gap:9px;color:var(--amber);font-size:11px;letter-spacing:3px;font-weight:700}
+.brandline .dot{width:6px;height:6px;background:var(--amber);border-radius:50%}
+#titleScreen h1{font-size:38px;line-height:1.18;margin:30px 0 12px;letter-spacing:-1px;font-weight:800}
+#titleScreen h1 em{font-style:normal;color:var(--amber)}
+.subtitle{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 26px}
+.chapter-cards{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.ch-card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 16px;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+.ch-card:hover{border-color:#3a4152;background:var(--panel2)}
+.ch-card.locked{opacity:.4;cursor:not-allowed}
+.ch-num{font-size:10px;color:var(--amber);letter-spacing:2px;font-weight:700}
+.ch-title{font-size:16px;font-weight:700;margin:5px 0 4px}
+.ch-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.ch-clear{position:absolute;right:14px;top:14px;font-size:10px;color:var(--green);border:1px solid var(--green);border-radius:20px;padding:2px 7px}
+.ch-best{position:absolute;right:14px;bottom:14px;font-size:10px;color:var(--dim)}
+.title-foot{margin-top:auto;padding-top:8px;color:var(--dim);font-size:11px;line-height:1.7;border-top:1px solid var(--line)}
+.reset-link{color:var(--dim);text-decoration:underline;cursor:pointer;background:none;border:none;font-size:11px;padding:0;margin-top:10px;font-family:var(--font)}
+
+/* ---------- game ---------- */
+#gameScreen{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:#08090d}
+.topbar{padding:12px 16px 10px;border-bottom:1px solid var(--line);flex:none;background:var(--panel)}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.back{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px 0;font-family:var(--font)}
+.back:hover{color:var(--txt)}
+.chip{font-size:10px;color:var(--amber);border:1px solid rgba(240,180,41,.35);border-radius:20px;padding:3px 9px;letter-spacing:1px}
+.statusrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.metric{flex:1;background:var(--panel2);border-radius:8px;padding:7px 10px;min-width:0}
+.metric .l{font-size:9px;color:var(--muted);letter-spacing:1px;display:flex;justify-content:space-between}
+.metric .v{font-size:19px;font-weight:700;line-height:1.2;margin-top:2px}
+.metric .v.small{font-size:15px}
+.bar{height:3px;background:#2a2f3a;border-radius:3px;margin-top:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--green);transition:width .25s}
+#timeBox.warn .v{color:var(--red)}
+#timeBox.warn .bar>i{background:var(--red)}
+#repBox.warn .v{color:var(--red)}
+#repBox.warn .bar>i{background:var(--red)}
+
+/* stage */
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none}
+#imgWrap{position:relative;width:100%;max-height:100%;aspect-ratio:3/2;overflow:hidden;cursor:crosshair;background:#111}
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;pointer-events:none;object-fit:cover}
+#sceneB{opacity:0;transition:opacity .09s linear}
+#imgWrap.flip #sceneB{opacity:1}
+#imgWrap.tilt #sceneB{opacity:.5}
+#imgWrap.tilt #sceneA{opacity:.55}
+#lens{position:absolute;width:150px;height:150px;border:3px solid var(--amber);border-radius:50%;pointer-events:none;display:none;z-index:7;background-repeat:no-repeat;background-color:#111;box-shadow:0 8px 24px rgba(0,0,0,.65),inset 0 0 0 2px rgba(0,0,0,.55);transform:translate(-50%,-50%)}
+#lens::after{content:"2.4×";position:absolute;bottom:-3px;right:-3px;background:var(--amber);color:#1a1200;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
+#imgWrap.lensOn #lens{display:block}
+#darkLayer{position:absolute;inset:0;background:#000;pointer-events:none;opacity:.42;transition:opacity .12s}
+#darkLayer.lit{opacity:0}
+#markLayer{position:absolute;inset:0;pointer-events:none}
+.mark{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;border:2px solid var(--green);border-radius:50%;box-shadow:0 0 0 3px rgba(61,220,151,.18),0 0 14px rgba(61,220,151,.5);animation:pop .3s ease-out}
+.mark::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--green)}
+.mark.label::before{content:attr(data-label);position:absolute;left:44px;top:2px;white-space:nowrap;font-size:11px;color:#0b0f0c;background:var(--green);padding:2px 6px;border-radius:4px;font-weight:700}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#scanline{position:absolute;left:0;right:0;height:1px;background:rgba(240,180,41,.25);pointer-events:none;opacity:0}
+#imgWrap.scan #scanline{opacity:1;animation:scan 2.4s linear infinite}
+@keyframes scan{0%{top:0}100%{top:100%}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#imgWrap.shutter #flash{animation:shutter .22s ease-out}
+@keyframes shutter{0%{opacity:.5}100%{opacity:0}}
+#dangerVig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px rgba(255,77,94,.55);opacity:0;transition:opacity .3s}
+#dangerVig.on{animation:pulseV 1s ease-in-out infinite}
+@keyframes pulseV{0%,100%{opacity:.25}50%{opacity:.85}}
+#stageLabel{position:absolute;left:12px;top:10px;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.8);background:rgba(0,0,0,.55);padding:4px 8px;border-radius:4px;pointer-events:none}
+#imgWrap.flip #stageLabel{color:var(--amber)}
+
+/* hints */
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:8;background:rgba(12,14,18,.94);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-size:12px;max-width:90%;text-align:center;opacity:0;transition:.25s;pointer-events:none}
+#toast.show{opacity:1;top:18px}
+#toast.bad{border-color:var(--red);color:#ffc7cd}
+#toast.good{border-color:var(--green);color:#b9f7da}
+#clueFeed{position:absolute;left:10px;bottom:10px;right:10px;z-index:6;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.clue{background:rgba(10,12,16,.82);border-left:3px solid var(--green);border-radius:0 8px 8px 0;padding:6px 9px;font-size:10px;line-height:1.5;animation:slideIn .3s ease-out;max-width:88%}
+.clue b{color:var(--green);display:block;font-size:10px;letter-spacing:1px;margin-bottom:2px}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* tool dock */
+#dock{flex:none;border-top:1px solid var(--line);padding:9px 12px 12px;background:var(--panel)}
+.tools{display:flex;gap:7px;align-items:stretch}
+.tool{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:8px 4px;color:var(--muted);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:.15s;font-family:var(--font)}
+.tool svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool.on{border-color:var(--amber);color:var(--amber);background:rgba(240,180,41,.09)}
+.tool:disabled{opacity:.3;cursor:not-allowed}
+.sliderRow{margin-top:9px;display:flex;align-items:center;gap:10px;font-size:10px;color:var(--muted)}
+.sliderRow input{flex:1;accent-color:var(--amber)}
+.dockBottom{display:flex;align-items:center;justify-content:space-between;margin-top:9px;gap:8px}
+.evidenceCount{font-size:11px;color:var(--muted)}
+.evidenceCount b{color:var(--amber);font-size:15px}
+#publishBtn{padding:9px 14px;font-size:12px}
+
+/* ---------- overlays ---------- */
+.overlay{position:absolute;inset:0;z-index:50;background:rgba(5,6,9,.93);display:flex;flex-direction:column;overflow-y:auto;padding:26px 22px}
+.ov-tag{font-size:10px;letter-spacing:3px;color:var(--amber);font-weight:700}
+.ov-title{font-size:26px;line-height:1.3;margin:12px 0 8px;font-weight:800}
+.ov-desc{font-size:12px;color:var(--muted);line-height:1.8;margin:0 0 20px}
+.brief{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px;margin-bottom:14px}
+.brief h3{margin:0 0 8px;font-size:13px;color:var(--amber);font-weight:700}
+.brief p{margin:0 0 8px;font-size:12px;line-height:1.8;color:#cdd2dd}
+.brief p:last-child{margin:0}
+.brief .quote{border-left:2px solid var(--amber);padding-left:10px;color:var(--muted);font-style:italic}
+.ev-list{display:flex;flex-direction:column;gap:7px}
+.ev-item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.6;display:flex;gap:9px;align-items:flex-start}
+.ev-item .tick{color:var(--green);font-weight:700}
+.ev-item.miss{border-style:dashed;opacity:.45}
+.ev-item.miss .tick{color:var(--red)}
+.news-card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:15px;margin-bottom:11px;cursor:pointer;transition:.18s}
+.news-card:hover{border-color:var(--amber);transform:translateX(3px)}
+.news-card .hl{font-size:14px;font-weight:700;line-height:1.5;margin-bottom:7px}
+.news-card .hint{font-size:10px;color:var(--dim)}
+.outcome{border-radius:12px;padding:18px;border:1px solid var(--line);background:var(--panel);margin-bottom:14px}
+.outcome.good{border-color:rgba(61,220,151,.5)}
+.outcome.bad{border-color:rgba(255,77,94,.5)}
+.outcome.mid{border-color:rgba(240,180,41,.5)}
+.outcome .verdict{font-size:22px;font-weight:800;margin-bottom:6px}
+.outcome.good .verdict{color:var(--green)}
+.outcome.bad .verdict{color:var(--red)}
+.outcome.mid .verdict{color:var(--amber)}
+.outcome .story{font-size:12px;line-height:1.9;color:#cdd2dd}
+.statline{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.statline span{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:20px}
+.ov-actions{margin-top:auto;padding-top:16px;display:flex;gap:9px}
+.ov-actions .btn{flex:1}
+.ov-actions .btn.ghost{flex:none}
+#secretBtn{position:absolute;right:14px;top:14px;font-size:9px;color:var(--dim);background:none;border:1px dashed var(--line);border-radius:6px;padding:5px 7px;cursor:pointer;font-family:var(--font);z-index:2}
+#secretBtn:hover{color:var(--red);border-color:var(--red)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TITLE -->
+  <section id="titleScreen">
+    <div class="brandline"><span class="dot"></span>热搜编辑部 · INTERNAL</div>
+    <h1>说法不一样的<br><em>两张照片</em></h1>
+    <p class="subtitle">90 秒截稿。两张照片，七个破绽。<br>找到实锤，写下能上热搜的标题——或者，成为热搜本身。</p>
+    <div class="chapter-cards" id="chapterCards"></div>
+    <div class="title-foot">
+      本作人物、公司与事件均为虚构，不影射任何现实主体。<br>
+      玩法：点击差异处取证 · 切换图片 / 闪烁叠图 · 放大镜与曝光工具辅助。
+      <button class="reset-link" id="resetBtn">清除本地进度</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameScreen" class="hidden">
+    <header class="topbar">
+      <div class="toprow">
+        <button class="back" id="backBtn">← 返回档案室</button>
+        <span class="chip" id="chapterChip">CHAPTER 01</span>
+      </div>
+      <div class="statusrow">
+        <div class="metric" id="timeBox">
+          <div class="l"><span>距离发稿</span><span>SEC</span></div>
+          <div class="v mono" id="timeVal">90</div>
+          <div class="bar"><i id="timeBar" style="width:100%"></i></div>
+        </div>
+        <div class="metric" id="repBox">
+          <div class="l"><span>媒体信誉值</span><span>REP</span></div>
+          <div class="v mono" id="repVal">100</div>
+          <div class="bar"><i id="repBar" style="width:100%"></i></div>
+        </div>
+      </div>
+      <div id="ticker"><span class="live">LIVE</span><span class="txt" id="tickerTxt">监控中·暂无异常</span><span class="heat" id="tickerHeat">热度 0</span></div>
+    </header>
+
+    <div id="stage">
+      <div id="imgWrap">
+        <img id="sceneA" class="scene" alt="图 A 官方澄清照">
+        <img id="sceneB" class="scene" alt="图 B 原始实拍照">
+        <div id="darkLayer"></div>
+        <div id="scanline"></div>
+        <div id="flash"></div>
+        <div class="grain"></div>
+        <div id="lens"></div>
+        <div id="evidencePop"><div class="big">实锤 +1</div><div class="sm"></div></div>
+        <div id="markLayer"></div>
+        <div id="stageLabel">图 A · 官方澄清照</div>
+      </div>
+      <div id="dangerVig"></div>
+      <div id="toast"></div>
+      <div id="clueFeed"></div>
+    </div>
+
+    <footer id="dock">
+      <div class="tools">
+        <button class="tool on" id="toolFlip"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="13" rx="2"/><path d="M8 20h11a2 2 0 0 0 2-2V7"/></svg><span>切换 A/B</span></button>
+        <button class="tool" id="toolBlend"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span>闪烁叠图</span></button>
+        <button class="tool" id="toolZoom"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5"/></svg><span>放大镜</span></button>
+        <button class="tool" id="toolBright"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><span>曝光 开/关</span></button>
+      </div>
+      <div class="sliderRow" id="brightRow"><span>暗部曝光</span><input type="range" id="brightSlider" min="0" max="100" value="0"><span id="brightVal">0%</span></div>
+      <div class="dockBottom">
+        <div class="evidenceCount">已锁定证据 <b id="evCount">0</b> / 7</div>
+        <button class="btn primary" id="publishBtn" disabled>拟标题发稿 →</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- BRIEF -->
+  <section id="briefScreen" class="overlay hidden">
+    <div class="ov-tag" id="briefTag">CASE FILE 01</div>
+    <h2 class="ov-title" id="briefTitle"></h2>
+    <p class="ov-desc" id="briefDesc"></p>
+    <div class="brief" id="briefBody"></div>
+    <div class="ov-actions"><button class="btn primary" id="startBtn">进入现场 · 开始 90 秒倒计时</button></div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="resultScreen" class="overlay hidden">
+    <div class="ov-tag" id="resTag">VERDICT</div>
+    <h2 class="ov-title" id="resTitle"></h2>
+    <div class="outcome" id="outcomeBox"><div class="verdict" id="resVerdict"></div><div class="story" id="resStory"></div></div>
+    <div id="trendBox"></div>
+    <div class="statline" id="resStats"></div>
+    <div class="ov-actions">
+      <button class="btn ghost" id="resBackBtn">档案室</button>
+      <button class="btn primary" id="againBtn">再来一局</button>
+    </div>
+  </section>
+
+  <!-- PUBLISH -->
+  <section id="publishScreen" class="overlay hidden">
+    <button id="secretBtn" title="?">打包证据并注销账号</button>
+    <div class="ov-tag">DEADLINE · 发稿定调</div>
+    <h2 class="ov-title">你要发出哪个标题？</h2>
+    <p class="ov-desc">主编在催。七个证据已在手——但要怎么写，决定明天的热搜属于谁。<br>提示：过度脑补、单方面定性、直接曝光未打码聊天记录，都可能让你成为被告。</p>
+    <div id="newsCards"></div>
+    <div class="ov-actions"><button class="btn ghost" id="pubBackBtn">← 再看看照片</button></div>
+  </section>
+
+  <!-- MISSING -->
+  <section id="missScreen" class="overlay hidden">
+    <div class="ov-tag">CASE CLOSED · 证据不足</div>
+    <h2 class="ov-title">截稿时间到</h2>
+    <p class="ov-desc" id="missDesc"></p>
+    <div class="ev-list" id="missList"></div>
+    <div class="ov-actions" style="margin-top:20px">
+      <button class="btn ghost" id="missBackBtn">档案室</button>
+      <button class="btn primary" id="missAgainBtn">重新取证</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============================================================
+   说法不一样的两张照片 — 游戏数据
+   所有人物/公司/事件均为虚构
+   ============================================================ */
+const CH = [
+  {
+    id:1, code:'CASE FILE 01', title:'深夜辟谣声明', desc:'情感塌房篇 · 凌晨三点的客厅',
+    story:'当红偶像男星「某顶流」被拍到深夜进入某小区。工作室凌晨火速发布「朋友聚会后各自回家」的客厅合照（图 A）。狗仔线人同时发来当晚同一机位的原始抓拍（图 B）。',
+    quote:'主编： "狗仔给的图和新声明对不上。90 秒内，给我一个能上热搜的说法。"',
+    hotspots:[
+      {id:'c1',x:35,y:60,r:7,tier:1,name:'茶几酒杯',clue:'澄清图 4 只红酒杯，实拍图只剩 2 只——杯口还留着口红印。',need:'none'},
+      {id:'c2',x:70,y:57,r:7,tier:1,name:'沙发抱枕',clue:'实拍图抱枕被压扁滑落，旁边多出一只女士手包边角。',need:'none'},
+      {id:'c3',x:62,y:18,r:7,tier:1,name:'落地窗帘',clue:'澄清图窗帘完全敞开；实拍图窗帘严密拉合。',need:'none'},
+      {id:'c4',x:95,y:23,r:6,tier:2,name:'落地镜反光',clue:'调亮暗部后，穿衣镜里映出一位长发女生的半个侧影。',need:'bright'},
+      {id:'c5',x:30,y:18,r:6,tier:2,name:'墙面挂钟',clue:'放大后看清：澄清图 22:15，实拍图实为 03:40。',need:'zoom'},
+      {id:'c6',x:10,y:87,r:6,tier:2,name:'玄关高跟鞋',clue:'阴影里一双定制高跟鞋，鞋跟挂着某选秀女爱豆的专属应援挂饰。',need:'both'},
+      {id:'c7',x:23,y:92,r:5,tier:3,name:'致命铁证',clue:'鞋柜上的快递签收单写着女爱豆的写真集名——身份锁死，可以发稿了。',need:'both',fatal:true}
+    ],
+    news:[
+      {t:'实锤！某顶流凌晨密会神秘女子，工作室摆拍P图遭打脸',tag:'A',type:'good',title:'爆火涨粉',story:'词条空降热搜第一。账号单日涨粉 50 万，主编破例批了一笔奖金。你终于在这个编辑部站稳了脚跟。'},
+      {t:'惊天大瓜！某顶流已隐婚生子，女方背景深不可测',tag:'B',type:'bad',title:'被公关反杀',story:'「隐婚生子」四个字没有任何证据支撑。对方律师函精准送达，账号被迫置顶公开道歉三天，你写了人生第一份检讨。'},
+      {t:'深夜聚会真假难辨？看图说话，懂的都懂',tag:'C',type:'mid',title:'平庸糊掉',story:'态度模棱两可，流量被隔壁抢先发实锤的同行吃光。主编把你的稿子摔在桌上： "写废话也配当娱乐记者？"' }
+    ]
+  },
+  {
+    id:2, code:'CASE FILE 02', title:'资源置换罗生门', desc:'公司内斗篇 · 散会后的会议室',
+    story:'顶级综艺《极限旅行》开播前夕，资方「星耀娱乐」与制作方因番位及资源置换爆发内讧。公关部发出「项目顺利推进」的会议室工作照（图 A），内部匿名邮箱发来散会后的原始现场图（图 B）。',
+    quote:'主编： "这瓜比上一个大。但小心——资方已经在找替罪羊了。"',
+    hotspots:[
+      {id:'c1',x:60,y:45,r:7,tier:1,name:'会议桌名牌',clue:'澄清图主位名牌写着「某综艺咖」；实拍图名牌被反扣在桌面上。',need:'none'},
+      {id:'c2',x:32,y:56,r:7,tier:1,name:'桌面合同',clue:'实拍图合同散开，最后一页签字栏空白——根本没签约。',need:'none'},
+      {id:'c3',x:15,y:82,r:7,tier:1,name:'垃圾桶',clue:'澄清图垃圾桶为空；实拍图里塞着撕碎的节目海报。',need:'none'},
+      {id:'c4',x:18,y:15,r:6,tier:2,name:'白板排期表',clue:'放大后看见白板角落红笔写着「某综艺咖退出，替换为新人」。',need:'zoom'},
+      {id:'c5',x:88,y:20,r:6,tier:2,name:'幕墙倒影',clue:'调亮玻璃倒影，拍照时对面站着两位戴工牌的法务，不是导演组。',need:'bright'},
+      {id:'c6',x:76,y:62,r:5,tier:2,name:'撤资邮件',clue:'桌上平板未锁屏，微信备注「对家制片人」——按原计划撤资。',need:'zoom'},
+      {id:'c7',x:84,y:80,r:5,tier:3,name:'致命铁证',clue:'聊天最后一句："明天上午统一发通稿踩一脚。" 整场内斗是预设的剧本。',need:'both',fatal:true}
+    ],
+    news:[
+      {t:'内幕曝光！〈极限旅行〉临阵换角，资方撤资大戏一触即发',tag:'A',type:'good',title:'行业封神',story:'精准预言次日行业震荡。娱乐号成功转型深度商业娱评大号，主编第一次主动给你倒了咖啡。'},
+      {t:'某综艺咖耍大牌拒签合同，导致全组停工损失惨重',tag:'B',type:'bad',title:'沦为枪手',story:'单方面攻击艺人，正好落入资方借刀杀人的圈套。全网粉丝围攻，你被迫关闭评论、暂时退网。'},
+      {t:'独家揭秘对家制片人恶意挖角聊天记录',tag:'C',type:'bad',title:'被告侵权',story:'直接曝光未打码的商业聊天截图，侵犯商业秘密。一周后，你本人收到了法院传票。'}
+    ]
+  },
+  {
+    id:3, code:'CASE FILE 03', title:'匿名线人的最终爆料', desc:'Meta 反转篇 · 这可能是你自己',
+    story:'深夜，匿名信箱发来两组照片：声称是「某新晋顶流编辑与某品牌公关私下交易收黑钱」的实拍（图 B）与伪造的清白工作照（图 A）。主编催促你 90 秒内发稿抢占头条。',
+    quote:'主编： "快！这波热度我们必须在对手前面吃完。"',
+    hotspots:[
+      {id:'c1',x:39,y:82,r:6,tier:1,name:'咖啡杯与账单',clue:'实拍图桌上多出一张奢侈品品牌 VIP 礼盒提货单。',need:'none'},
+      {id:'c2',x:73,y:66,r:6,tier:1,name:'电脑贴纸',clue:'实拍图电脑右下角贴着猫爪贴纸——和你工位上的一模一样。',need:'none'},
+      {id:'c3',x:86,y:88,r:6,tier:1,name:'桌角工牌',clue:'澄清图工牌被移出画面；实拍图露出一截蓝色挂绳。',need:'none'},
+      {id:'c4',x:92,y:7,r:6,tier:2,name:'窗外街景',clue:'调亮窗外，路牌正是你公司楼下的街道，时间是昨天下午。',need:'bright'},
+      {id:'c5',x:60,y:84,r:5,tier:2,name:'签收人签名',clue:'放大提货单背面，签名字迹正是你开局填写的编辑花名。',need:'zoom'},
+      {id:'c6',x:48,y:30,r:6,tier:2,name:'屏幕反光',clue:'黑屏反光里，举着手机偷拍的人影——是主编本人。',need:'both'},
+      {id:'c7',x:65,y:30,r:5,tier:3,name:'致命铁证',clue:'聊天框里主编写着："这新人不错，正好拿来当这次公关危机的替罪羊。" 全场都是局。',need:'both',fatal:true}
+    ],
+    news:[
+      {t:'惊天反转！某娱乐号主编自导自演P图栽赃，只为掩盖自身受贿',tag:'A',type:'best',title:'全网刷屏 · 真结局',story:'连夜反杀主编，截图引爆社交平台。你接管账号，成为新一代独立调查主编。向北的工位，终于坐上了你想坐的人。'},
+      {t:'震惊！知名娱乐号新人编辑收受品牌黑钱，本号宣布即刻开除',tag:'B',type:'bad',title:'亲手埋葬自己',story:'没看清反光就盲目发稿，亲手把自己送进局子。你达成了「我查我自己」的黑色幽默结局。'},
+      {t:'（隐藏）打包证据并匿名群发全网同行后注销账号',tag:'C',type:'good',title:'全身而退 · 隐藏结局',story:'你把原始对比图匿名群发给全网同行，深藏功与名，离开是非之地。三个月后，那家编辑部自己上了热搜。'}
+    ]
+  }
+];
+
+/* 每个证据支持多个可点击区域：主坐标 + 邻近细节区，避免"点得到凹陷点不到手袋" */
+const EXTRA={
+ '1-c1':[[44,61,8]],
+ '1-c2':[[88,50,9],[72,64,8]],
+ '1-c3':[[50,20,10],[75,20,10]],
+ '1-c4':[[95,42,9]],
+ '1-c6':[[17,88,8]],
+ '2-c1':[[66,45,8]],
+ '2-c2':[[20,50,9],[45,62,9]],
+ '2-c3':[[20,90,9]],
+ '2-c4':[[25,15,9]],
+ '2-c5':[[90,28,9]],
+ '2-c6':[[82,72,10]],
+ '2-c7':[[90,86,8]],
+ '3-c1':[[45,88,9]],
+ '3-c4':[[96,14,9]],
+ '3-c5':[[65,88,8]],
+ '3-c6':[[52,38,9]],
+ '3-c7':[[70,35,8]]
+};
+CH.forEach((c,ci)=>c.hotspots.forEach(h=>{
+  h.r=Math.min(12,Math.round(h.r*1.45));
+  h.zones=[[h.x,h.y,h.r]].concat(EXTRA[ci+1+'-'+h.id]||[]);
+}));
+
+/* ============================================================
+   SVG 场景 — 手绘矢量，图 A / 图 B 除差异点外完全一致
+   ============================================================ */
+const defs = `<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6472"/><stop offset="1" stop-color="#3a414e"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5060"/><stop offset="1" stop-color="#292e3a"/></linearGradient>
+  <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a37c52"/><stop offset="1" stop-color="#6b4c30"/></linearGradient>
+  <linearGradient id="sofa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#647281"/><stop offset="1" stop-color="#3e4958"/></linearGradient>
+  <linearGradient id="screenG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34455f"/><stop offset="1" stop-color="#1a2436"/></linearGradient>
+  <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b6479"/><stop offset="1" stop-color="#2a3a4c"/></linearGradient>
+  <radialGradient id="lampG"><stop offset="0" stop-color="#ffe0a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="moonG"><stop offset="0" stop-color="#a8c8ff" stop-opacity=".35"/><stop offset="1" stop-color="#a8c8ff" stop-opacity="0"/></radialGradient>
+  <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="blur12"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+</defs>`;
+
+function svgScene(ch, version){
+  const b = version === 'B'; // B = 实拍图
+  if(ch.id === 1){
+    const clock = b ? '03:40' : '22:15';
+    const glasses = b ? `
+      <ellipse cx="224" cy="243" rx="9" ry="4" fill="#c9a26a" opacity=".9"/>
+      <path d="M224 243v22m0-22l-9-3m9 3l9-3" stroke="#e8c89a" stroke-width="2"/>
+      <ellipse cx="252" cy="247" rx="9" ry="4" fill="#c9a26a" opacity=".9"/>
+      <path d="M252 247v18m0-18l-9-3m9 3l9-3" stroke="#e8c89a" stroke-width="2"/>
+      <circle cx="247" cy="240" r="2" fill="#d4537e"/>` : `
+      <ellipse cx="224" cy="243" rx="9" ry="4" fill="#c9a26a" opacity=".9"/><path d="M224 243v22" stroke="#e8c89a" stroke-width="2"/>
+      <ellipse cx="252" cy="247" rx="9" ry="4" fill="#c9a26a" opacity=".9"/><path d="M252 247v18" stroke="#e8c89a" stroke-width="2"/>
+      <ellipse cx="280" cy="240" rx="9" ry="4" fill="#c9a26a" opacity=".9"/><path d="M280 240v21" stroke="#e8c89a" stroke-width="2"/>
+      <ellipse cx="306" cy="244" rx="9" ry="4" fill="#c9a26a" opacity=".9"/><path d="M306 244v19" stroke="#e8c89a" stroke-width="2"/>`;
+    const pillow = b ? `<path d="M438 328q16-14 38-5l14 26-30 16-28-12z" fill="#5b6b7d" transform="rotate(12 455 334)"/>
+      <path d="M470 350l22 6 10 18-26-4z" fill="#b5748a" opacity=".9"/>` :
+      `<path d="M424 318q18-16 44-6l16 28-34 18-32-14z" fill="#5b6b7d"/>`;
+    const curtain = b ? `<rect x="590" y="30" width="130" height="310" fill="#141720"/><path d="M590 30v310M620 30v310M650 30v310M680 30v310" stroke="#222735" stroke-width="12" opacity=".8"/>` :
+      `<path d="M586 30h40l-10 310h-40zM690 30h40l10 310h-40z" fill="#2a3040"/>`;
+    const mirror = b ? `<g opacity=".95"><ellipse cx="715" cy="292" rx="13" ry="30" fill="#3a4050" opacity=".7"/><path d="M712 268q14-14 20 4l-4 40-16-6z" fill="#4a5062" opacity=".8"/><path d="M705 300q-10 20-4 42h34q6-24-6-42z" fill="#363c4d" opacity=".85"/></g>` : '';
+    const shoes = b ? `<g><path d="M62 414q26-6 42 10l4 12H58z" fill="#2a2230"/><path d="M58 436h52v7H58z" fill="#1a1620"/><path d="M104 430l10 10-4 4-12-10z" fill="#6a3b52"/>
+      <circle cx="111" cy="444" r="5" fill="none" stroke="#d4537e" stroke-width="2"/><path d="M111 449v8" stroke="#d4537e" stroke-width="2"/></g>` : '';
+    const fatal = b ? `<g transform="rotate(-6 495 187)"><rect x="470" y="172" width="52" height="32" rx="2" fill="#d8d2c4"/><path d="M478 180h36M478 186h28M478 192h32" stroke="#8b8578" stroke-width="2"/><circle cx="506" cy="198" r="6" fill="#b03a5f" opacity=".85"/></g>` : '';
+    return defs + `<rect width="800" height="500" fill="url(#wall)"/>
+      <rect y="330" width="800" height="170" fill="url(#floor)"/>
+      <ellipse cx="180" cy="120" rx="250" ry="200" fill="url(#lampG)"/>
+      <ellipse cx="640" cy="120" rx="280" ry="220" fill="url(#moonG)"/>
+      <rect x="560" y="26" width="180" height="316" fill="#0d1017" stroke="#313746" stroke-width="3"/>
+      <rect x="565" y="31" width="170" height="306" fill="#1c2733" opacity=".7"/>
+      ${curtain}
+      ${mirror}
+      <rect x="38" y="26" width="66" height="66" rx="4" fill="#12151d" stroke="#4a505e" stroke-width="3"/>
+      <circle cx="71" cy="59" r="23" fill="#d8d7d0"/><circle cx="71" cy="59" r="19" fill="#e9e8e2"/>
+      <path d="M71 59l12-8M71 59l-4 13" stroke="#2a2d35" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="71" cy="59" r="2.5" fill="#2a2d35"/>
+      <text x="46" y="105" fill="#c9cbd4" font-size="13" font-family="monospace" font-weight="bold">${clock}</text>
+      <rect x="330" y="300" width="330" height="115" rx="12" fill="url(#sofa)"/>
+      <rect x="322" y="280" width="346" height="52" rx="16" fill="#475362"/>
+      <rect x="348" y="296" width="130" height="62" rx="9" fill="#3a4553"/>
+      ${pillow}
+      <rect x="150" y="228" width="230" height="22" rx="5" fill="url(#table)"/>
+      <rect x="162" y="248" width="14" height="72" fill="#3b2a1e"/><rect x="354" y="248" width="14" height="72" fill="#3b2a1e"/>
+      ${glasses}
+      <rect x="18" y="318" width="140" height="120" rx="3" fill="#262a34"/><rect x="22" y="322" width="132" height="112" fill="#1e222c"/>
+      <path d="M28 340h120M28 372h120M28 404h120" stroke="#333947" stroke-width="2"/>
+      ${shoes}
+      ${fatal}
+      <rect x="700" y="126" width="72" height="210" rx="4" fill="#2a2130" opacity=".9"/>
+      <path d="M736 126v210" stroke="#3b3142" stroke-width="2"/>
+      <rect width="800" height="500" fill="#000" opacity=".04"/>`;
+  }
+  if(ch.id === 2){
+    const nameplate = b ? `<g transform="rotate(178 262 258)"><rect x="224" y="246" width="76" height="24" rx="2" fill="#d9d3c6"/><text x="262" y="263" text-anchor="middle" fill="#333" font-size="12">某综艺咖</text></g>` :
+      `<rect x="224" y="246" width="76" height="24" rx="2" fill="#d9d3c6"/><text x="262" y="263" text-anchor="middle" fill="#333" font-size="12">某综艺咖</text>`;
+    const contract = b ? `<g transform="rotate(-9 416 356)"><rect x="360" y="330" width="112" height="58" fill="#e6e2d7"/><path d="M370 342h92M370 350h72M370 358h88M370 366h50" stroke="#a8a49a" stroke-width="2"/><rect x="432" y="375" width="36" height="9" fill="none" stroke="#666" stroke-width="1.5"/></g>` :
+      `<rect x="360" y="330" width="112" height="58" fill="#e6e2d7"/><path d="M370 342h92M370 350h72M370 358h88M370 366h50" stroke="#a8a49a" stroke-width="2"/>`;
+    const trash = b ? `<g><path d="M632 398l14-32 10 28 16-30 12 34 14-26 8 26z" fill="#d9d5cb" opacity=".85"/><path d="M645 404l8-18 10 20z" fill="#f0b429" opacity=".5"/></g>` : '';
+    const whiteboard = b ? `<g><path d="M152 112l-6 24M164 108l10 26M178 106l-8 28" stroke="#ff4d5e" stroke-width="3" opacity=".9"/><text x="126" y="152" fill="#ff6b78" font-size="11" font-family="sans-serif">某综艺咖退出 → 换新人</text></g>` : '';
+    const reflection = b ? `<g opacity=".9"><circle cx="680" cy="146" r="8" fill="#8a95a5"/><rect x="670" y="156" width="20" height="34" rx="3" fill="#5c6878"/><circle cx="714" cy="150" r="8" fill="#8a95a5"/><rect x="704" y="160" width="20" height="34" rx="3" fill="#5c6878"/></g>` : '';
+    const tablet = b ? `<g><rect x="548" y="278" width="92" height="62" rx="4" fill="#101820" stroke="#3a4658" stroke-width="2"/><rect x="554" y="284" width="80" height="50" rx="2" fill="url(#screenG)"/>
+      <text x="560" y="298" fill="#e8eaf0" font-size="10">对家制片人</text><rect x="559" y="303" width="66" height="1" fill="#2d3a4d"/>
+      <text x="560" y="314" fill="#9fb4cc" font-size="8">按原计划撤资</text><text x="560" y="325" fill="#9fb4cc" font-size="8">明天上午统一发通稿</text></g>` :
+      `<rect x="548" y="278" width="92" height="62" rx="4" fill="#101820" stroke="#3a4658" stroke-width="2"/>`;
+    const fatal = b ? `<g><rect x="452" y="218" width="174" height="24" rx="3" fill="#162030" opacity=".95"/><text x="460" y="234" fill="#ff6b78" font-size="10">"按原计划撤资，明天上午</text><text x="460" y="247" fill="#ff6b78" font-size="10">统一发通稿踩一脚。"</text></g>` : '';
+    return defs + `<rect width="800" height="500" fill="url(#wall)"/><rect y="320" width="800" height="180" fill="url(#floor)"/>
+      <ellipse cx="400" cy="80" rx="400" ry="160" fill="url(#lampG)"/>
+      <rect x="100" y="30" width="160" height="130" rx="3" fill="#202630" stroke="#4a5363" stroke-width="4"/>
+      <text x="116" y="58" fill="#c8ccd6" font-size="11">极限旅行 · 排期</text>
+      <path d="M116 70h128M116 82h96M116 94h118M116 106h80" stroke="#7c8798" stroke-width="2"/>
+      <text x="116" y="130" fill="#9aa4b4" font-size="10">全员正常录制</text>
+      ${whiteboard}
+      <rect x="520" y="24" width="256" height="300" fill="url(#glassG)" stroke="#4a5768" stroke-width="5"/>
+      <path d="M648 24v300M520 174h256" stroke="#5d6d80" stroke-width="4"/>
+      ${reflection}
+      <rect x="120" y="240" width="560" height="26" rx="4" fill="url(#table)"/>
+      <rect x="140" y="264" width="18" height="90" fill="#38291e"/><rect x="640" y="264" width="18" height="90" fill="#38291e"/>
+      ${nameplate}${contract}
+      <rect x="470" y="250" width="64" height="20" rx="2" fill="#c9c4b8" opacity=".8"/>
+      <path d="M470 250l8-16h48l8 16" fill="none" stroke="#a8a49a" stroke-width="2"/>
+      ${tablet}${fatal}
+      <rect x="616" y="380" width="56" height="68" rx="4" fill="#2a2f3a"/><ellipse cx="644" cy="380" rx="28" ry="7" fill="#151920"/>
+      ${trash}
+      <rect width="800" height="500" fill="#000" opacity=".04"/>`;
+  }
+  // chapter 3
+  const vip = b ? `<g><rect x="170" y="302" width="106" height="46" rx="3" fill="#e8d9b8" transform="rotate(6 223 325)"/><path d="M182 316h82M182 327h60" stroke="#a49370" stroke-width="2" transform="rotate(6 223 325)"/><circle cx="258" cy="340" r="9" fill="#b78d3a" opacity=".8"/></g>` : '';
+  const sticker = b ? `<g transform="translate(474 218)"><path d="M0 0c-9-8-22-3-22 8 0 9 12 17 22 24 10-7 22-15 22-24 0-11-13-16-22-8z" fill="#f0b429" opacity=".9"/><circle cx="-6" cy="9" r="2" fill="#1a1200"/><circle cx="6" cy="9" r="2" fill="#1a1200"/></g>` : '';
+  const badge = b ? `<g><path d="M626 344l-16 48" stroke="#5aa2ff" stroke-width="5"/><rect x="604" y="390" width="38" height="26" rx="3" fill="#d8d5cc"/><rect x="610" y="396" width="16" height="14" fill="#5aa2ff" opacity=".6"/></g>` : '';
+  const street = b ? `<g><rect x="556" y="40" width="18" height="70" fill="#3a4455"/><rect x="584" y="58" width="60" height="52" fill="#2c3648"/><text x="590" y="96" fill="#a8c8ff" font-size="11" font-family="monospace">编辑部</text><text x="588" y="110" fill="#a8c8ff" font-size="9" font-family="monospace">昨天 15:20</text></g>` : '';
+  const receipt = b ? `<text x="330" y="386" fill="#5a5a5a" font-size="13" font-family="serif" transform="rotate(-5 330 386)">林深</text>` : '';
+  const figure = b ? `<g opacity=".9"><circle cx="410" cy="152" r="15" fill="#4a5060"/><path d="M392 172q18-12 36 0l8 58h-52z" fill="#454b5c"/><rect x="428" y="176" width="22" height="34" rx="3" fill="#6a7285"/><path d="M438 210l8 16" stroke="#8a93a5" stroke-width="3"/></g>` : '';
+  const fatal = b ? `<g><rect x="418" y="182" width="192" height="42" rx="4" fill="#101822" opacity=".95" stroke="#3a4658" stroke-width="1"/><text x="426" y="198" fill="#ff6b78" font-size="9">主编 → 你：快发！</text><text x="426" y="211" fill="#ff8a95" font-size="8">"这新人不错，正好拿来当替罪羊"</text></g>` : '';
+  return defs + `<rect width="800" height="500" fill="url(#wall)"/><rect y="330" width="800" height="170" fill="url(#floor)"/>
+    <ellipse cx="200" cy="100" rx="260" ry="200" fill="url(#lampG)"/><ellipse cx="620" cy="100" rx="300" ry="200" fill="url(#moonG)"/>
+    <rect x="540" y="26" width="220" height="220" fill="#0e1622" stroke="#3a4658" stroke-width="4"/>
+    <path d="M542 246l60-60 46 46 50-52 60 66z" fill="#1a2434"/>${street}
+    <rect x="110" y="190" width="360" height="220" rx="8" fill="url(#table)"/>
+    <rect x="140" y="160" width="290" height="200" rx="8" fill="#1e2a3d" stroke="#45536a" stroke-width="4"/>
+    <rect x="150" y="170" width="270" height="180" rx="3" fill="url(#screenG)"/>
+    <text x="166" y="194" fill="#6f829e" font-size="11" font-family="monospace">INTERNAL / DRAFT_03</text>
+    <path d="M166 210h190M166 224h150M166 238h176M166 252h120" stroke="#3d4d64" stroke-width="3"/>
+    ${sticker}${figure}${fatal}
+    <ellipse cx="205" cy="328" rx="26" ry="10" fill="#e8e4da"/><path d="M185 328q-4 28 20 28t20-28z" fill="#cfc9ba"/>
+    <ellipse cx="263" cy="336" rx="26" ry="10" fill="#e8e4da"/><path d="M243 336q-4 28 20 28t20-28z" fill="#cfc9ba"/>
+    ${vip}${receipt}${badge}
+    <rect x="500" y="330" width="70" height="14" rx="3" fill="#2a2f3a"/>
+    <rect width="800" height="500" fill="#000" opacity=".04"/>`;
+}
+
+/* ============================================================
+   音效（WebAudio 合成）
+   ============================================================ */
+let AC=null;
+function ac(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} return AC; }
+function beep(freq,dur,type='sine',vol=.08,slide=0){
+  const a=ac(); if(!a)return;
+  const o=a.createOscillator(),g=a.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,a.currentTime);
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),a.currentTime+dur);
+  g.gain.setValueAtTime(vol,a.currentTime); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur);
+  o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur);
+}
+function noise(dur,vol=.06,filter=1200){
+  const a=ac(); if(!a)return;
+  const n=Math.floor(a.sampleRate*dur),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=buf;f.type='lowpass';f.frequency.value=filter;g.gain.value=vol;
+  s.connect(f);f.connect(g);g.connect(a.destination);s.start();
+}
+const sfx={
+  click:()=>beep(420,.06,'square',.04),
+  shutter:()=>{noise(.08,.09,3000);beep(900,.05,'square',.05,-400)},
+  bass:()=>{beep(90,.5,'sawtooth',.09,-55);noise(.2,.04,500)},
+  wrong:()=>{beep(660,.08,'square',.05,-180);setTimeout(()=>beep(520,.1,'square',.04,-120),80)},
+  tick:()=>beep(1300,.025,'square',.025),
+  publish:()=>{noise(.35,.07,2000);setTimeout(()=>{for(let i=0;i<7;i++)setTimeout(()=>beep(700+i*90,.05,'square',.025),i*70)},220)},
+  reveal:()=>{beep(520,.14,'sine',.05,260);setTimeout(()=>beep(780,.18,'sine',.04,200),110)}
+};
+
+/* ============================================================
+   游戏状态与流程
+   ============================================================ */
+const S={chapter:0,found:new Set(),time:90,rep:100,timer:null,view:'A',lens:false,bright:0,running:false,lastTick:90,cleared:{},best:{}};
+const $=id=>document.getElementById(id);
+const show=(id)=>$(id).classList.remove('hidden');
+const hide=(id)=>$(id).classList.add('hidden');
+function load(){try{const d=JSON.parse(localStorage.getItem('twophotos_progress')||'{}');S.cleared=d.cleared||{};S.best=d.best||{}}catch(e){}}
+function save(){try{localStorage.setItem('twophotos_progress',JSON.stringify({cleared:S.cleared,best:S.best}))}catch(e){}}
+load();
+
+function renderChapters(){
+  $('chapterCards').innerHTML=CH.map((c,i)=>{
+    const unlocked = i===0 || S.cleared[i-1];
+    const done = S.cleared[i];
+    return `<div class="ch-card ${unlocked?'':'locked'}" data-i="${i}">
+      <div class="ch-num">${c.code} · ${c.desc}</div>
+      <div class="ch-title">${unlocked?c.title:'████████（未解锁）'}</div>
+      <div class="ch-desc">${unlocked?'7 处证据 · 3 个结局 · 90 秒截稿':'通关上一章后解锁'}</div>
+      ${done?'<div class="ch-clear">已通关</div>':''}
+      ${S.best[i]?`<div class="ch-best">最佳结局：${S.best[i]}</div>`:''}
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.ch-card').forEach(el=>el.addEventListener('click',()=>{
+    const i=+el.dataset.i;
+    if(i>0&&!S.cleared[i-1]){toastMsg('先通关上一章，才能解锁这份档案');sfx.wrong();return}
+    openBrief(i);
+  }));
+}
+
+function openBrief(i){
+  S.chapter=i;sfx.click();
+  const c=CH[i];
+  $('briefTag').textContent=c.code;
+  $('briefTitle').textContent=c.title;
+  $('briefDesc').textContent=c.desc;
+  $('briefBody').innerHTML=`<h3>主编来电</h3><p>${c.story}</p><p class="quote">${c.quote}</p>
+    <h3 style="margin-top:14px">取证提示</h3><p>点击照片中「说法不一样」的地方。带 <b style="color:var(--amber)">暗面线索</b> 的破绽需要调亮曝光或放大才能发现；成功找到 7 处后即可发稿。误点空白会扣 15 点信誉值。</p>`;
+  hide('titleScreen');hide('resultScreen');hide('publishScreen');hide('missScreen');hide('gameScreen');show('briefScreen');
+}
+
+function startGame(){
+  const c=CH[S.chapter],w=$('imgWrap');
+  S.found=new Set();S.time=90;S.rep=100;S.view='A';S.lens=false;S.bright=0;S.running=true;S.lastTick=90;
+  $('sceneA').src='assets/ch'+c.id+'_a.png';$('sceneB').src='assets/ch'+c.id+'_b.png';
+  w.className='';$('lens').dataset.src='';$('darkLayer').classList.remove('lit');
+  $('brightSlider').value=0;$('brightVal').textContent='0%';
+  $('markLayer').innerHTML='';$('clueFeed').innerHTML='';
+  syncTools();
+  const tick=[
+    '某顶流深夜现身小区 · 工作室称朋友聚会',
+    '《极限旅行》番位生变 · 资方连夜开会',
+    '匿名爆料：新人编辑收黑钱 · 主编催稿'
+  ];
+  $('tickerTxt').textContent=tick[S.chapter];
+  $('tickerHeat').textContent='热度 '+(120+S.chapter*87)+'万 ↑';
+  updateHUD();
+  hide('briefScreen');hide('resultScreen');hide('publishScreen');hide('missScreen');show('gameScreen');
+  sfx.click();
+  clearInterval(S.timer);
+  S.timer=setInterval(()=>{
+    if(!S.running)return;
+    S.time=Math.max(0,S.time-0.1);
+    if(Math.ceil(S.time)<S.lastTick){S.lastTick=Math.ceil(S.time);if(S.time<=15&&S.time>0){sfx.tick();$('dangerVig').classList.add('on')}}
+    updateHUD();
+    if(S.time<=0){S.running=false;clearInterval(S.timer);showMiss()}
+  },100);
+}
+
+function updateHUD(){
+  $('timeVal').textContent=Math.ceil(S.time);
+  $('timeBar').style.width=(S.time/90*100)+'%';
+  $('repVal').textContent=S.rep;
+  $('repBar').style.width=S.rep+'%';
+  $('evCount').textContent=S.found.size;
+  $('timeBox').classList.toggle('warn',S.time<=15);
+  $('repBox').classList.toggle('warn',S.rep<=30);
+  $('publishBtn').disabled=S.found.size<7;
+  $('publishBtn').textContent=S.found.size>=7?'拟标题发稿 →':`还需 ${7-S.found.size} 处证据`;
+}
+
+let toastT;
+function toastMsg(msg,type=''){
+  const t=$('toast');t.textContent=msg;t.className='show '+type;
+  clearTimeout(toastT);toastT=setTimeout(()=>t.className='',1900);
+}
+
+function syncTools(){
+  const w=$('imgWrap');
+  w.classList.toggle('flip',S.view==='B');
+  w.classList.toggle('tilt',S.view==='blend');
+  w.classList.toggle('scan',S.view==='blend');
+  w.classList.toggle('lensOn',S.lens);
+  $('toolFlip').classList.toggle('on',S.view==='B');
+  $('toolBlend').classList.toggle('on',S.view==='blend');
+  $('toolZoom').classList.toggle('on',S.lens);
+  $('toolBright').classList.toggle('on',S.bright>=70);
+  $('stageLabel').textContent=S.view==='blend'?'叠图对比 · A + B':(S.view==='B'?'图 B · 原始实拍照':'图 A · 官方澄清照');
+}
+
+function setTool(t){
+  if(!S.running)return;
+  if(t==='flip')S.view=S.view==='B'?'A':'B';
+  else if(t==='blend')S.view=S.view==='blend'?'A':'blend';
+  else if(t==='zoom'){S.lens=!S.lens;if(S.lens)toastMsg('放大镜开启 · 移动查看局部，点击取证','good')}
+  else if(t==='bright'){
+    S.bright=S.bright>=70?0:100;
+    $('brightSlider').value=S.bright;$('brightVal').textContent=S.bright+'%';
+    $('darkLayer').classList.toggle('lit',S.bright>=70);
+    toastMsg(S.bright>=70?'暗部细节已显影':'曝光已关闭');
+  }
+  syncTools();sfx.click();
+}
+
+function updateLens(e){
+  if(!S.lens||!S.running)return;
+  const w=$('imgWrap'),r=w.getBoundingClientRect(),lens=$('lens');
+  const cx=e.clientX-r.left,cy=e.clientY-r.top;
+  if(cx<0||cy<0||cx>r.width||cy>r.height){lens.style.display='none';return}
+  lens.style.display='block';
+  lens.style.left=cx+'px';lens.style.top=cy+'px';
+  const src=(S.view==='B'?$('sceneB'):$('sceneA')).src;
+  if(lens.dataset.src!==src){lens.style.backgroundImage=`url("${src}")`;lens.dataset.src=src}
+  const Z=2.4;
+  lens.style.backgroundSize=`${r.width*Z}px ${r.height*Z}px`;
+  lens.style.backgroundPosition=`${-(cx*Z-75)}px ${-(cy*Z-75)}px`;
+}
+
+function checkHotspot(px,py){
+  const c=CH[S.chapter];
+  let best=null,bestD=Infinity;
+  for(const h of c.hotspots){
+    for(const z of h.zones){
+      const dx=px-z[0],dy=py-z[1],d2=dx*dx+dy*dy;
+      if(d2<=z[2]*z[2]&&d2<bestD){best=h;bestD=d2}
+    }
+  }
+  if(!best){
+    if(S.running){
+      S.rep=Math.max(0,S.rep-15);sfx.wrong();
+      toastMsg('没实锤别乱标，法务部盯着呢！ -15 信誉','bad');updateHUD();
+      if(S.rep<=0){S.running=false;clearInterval(S.timer);showOutcome(null,'封号')}
+    }
+    return;
+  }
+  if(S.found.has(best.id)){toastMsg('这处证据已经锁定了');sfx.click();return}
+  const brightOK=S.bright>=70,zoomOK=S.lens;
+  let ok=true;
+  if(best.need==='bright')ok=brightOK;
+  else if(best.need==='zoom')ok=zoomOK;
+  else if(best.need==='both')ok=brightOK&&zoomOK;
+  if(!ok){
+    const req=best.need==='both'?'需同时开启放大镜与曝光':best.need==='bright'?'需要调亮暗部曝光':'需要开启放大镜';
+    toastMsg('这里似乎有东西……'+req);sfx.wrong();S.rep=Math.max(0,S.rep-5);updateHUD();return;
+  }
+  S.found.add(best.id);
+  const m=document.createElement('div');m.className='mark';m.style.left=best.x+'%';m.style.top=best.y+'%';m.dataset.label=best.name;$('markLayer').appendChild(m);
+  const f=document.createElement('div');f.className='clue';f.innerHTML='<b>证据锁定 · '+best.name+'</b>'+best.clue;$('clueFeed').appendChild(f);
+  while($('clueFeed').children.length>2)$('clueFeed').firstChild.remove();
+  setTimeout(()=>f.remove(),4200);
+  const w=$('imgWrap');w.classList.remove('shutter');void w.offsetWidth;w.classList.add('shutter');
+  sfx[best.fatal?'bass':'shutter']();
+  const ep=$('evidencePop');ep.querySelector('.big').textContent=best.fatal?'致命铁证':'实锤 +1';
+  ep.querySelector('.sm').textContent=best.name+' · '+best.clue;
+  ep.classList.remove('show');void ep.offsetWidth;ep.classList.add('show');
+  toastMsg(best.fatal?'致命铁证已锁定！发稿按钮解锁':'证据 +1 · '+best.name,'good');
+  updateHUD();
+  if(S.found.size===7)setTimeout(()=>{toastMsg('七处证据齐全，准备定调发稿！','good');sfx.reveal()},400);
+}
+
+function missHint(){
+  const c=CH[S.chapter];
+  const left=c.hotspots.filter(h=>!S.found.has(h.id));
+  return `你提交了 ${S.found.size} / 7 处证据。主编把稿子扔了回来：<br><br>`+
+    left.slice(0,3).map(h=>`<div class="ev-item miss"><span class="tick">✕</span><span><b>${h.name}</b><br>线索提示：${h.need==='both'?'放大 + 调亮':h.need==='zoom'?'需要放大':'需要调亮'} · 约在画面 ${h.x<33?'左':h.x>66?'右':'中'}${h.y<33?'上':h.y>66?'下':'中'}部</span></div>`).join('');
+}
+
+function showMiss(){sfx.wrong();$('missDesc').innerHTML=missHint();hide('gameScreen');show('missScreen')}
+
+function openPublish(){if(!S.running)return;S.running=false;clearInterval(S.timer);sfx.click();hide('gameScreen');show('publishScreen')}
+
+function showOutcome(news,forced){
+  if(forced==='封号'){
+    $('resTag').textContent='VERDICT · 提前出局';
+    $('resTitle').textContent='造谣封号';
+    $('outcomeBox').className='outcome bad';
+    $('resVerdict').textContent='信誉归零';
+    $('resStory').textContent='你标了太多没有证据的地方。主编把手机摔在桌上："法务刚打电话来，你被举报造谣，账号今天就封了。" 编辑部的灯灭了，你收拾东西走出大楼。';
+  }else{
+    const c=CH[S.chapter];
+    $('resTag').textContent='VERDICT · '+news.tag;
+    $('resTitle').textContent=news.t;
+    $('outcomeBox').className='outcome '+(news.type==='best'||news.type==='good'?'good':news.type==='bad'?'bad':'mid');
+    $('resVerdict').textContent=news.title;
+    $('resStory').textContent=news.story;
+    if(news.type==='best'||news.type==='good'){S.cleared[S.chapter]=true;
+      const rank={mid:1,bad:0,good:2,best:3};
+      if(!S.best[S.chapter]||rank[news.type]>S.best[S.chapter].rank)S.best[S.chapter]={name:news.title,rank:rank[news.type]};
+      save();
+    }
+    sfx.publish();
+  }
+  const tb=$('trendBox');
+  if(news&&(news.type==='good'||news.type==='best')){
+    const heat=(380+S.chapter*156);
+    tb.innerHTML=`<div class="trend"><div class="th"><span>实时热搜榜</span><span>刚刚更新</span></div>
+      <div class="tr hot"><span class="rk">01</span><span class="nm">${news.t}</span><span class="ht">${heat}万 ↑</span></div>
+      <div class="tr"><span class="rk">02</span><span class="nm">编辑部 是如何炼成的</span><span class="ht">92万</span></div>
+      <div class="tr"><span class="rk">03</span><span class="nm">今晚的月亮好圆</span><span class="ht">41万</span></div></div>`;
+  }else if(news&&news.type==='bad'){
+    tb.innerHTML='<div class="stamp">律师函警告 / ACCOUNT ALERT</div>';
+  }else if(news&&news.type==='mid'){
+    tb.innerHTML='<div class="stamp" style="border-color:var(--amber);color:var(--amber)">热度已过期</div>';
+  }else tb.innerHTML='';
+  $('resStats').innerHTML=`<span>章节 ${S.chapter+1}/3</span><span>证据 7/7</span><span>剩余 ${Math.ceil(S.time)} 秒</span><span>信誉 ${S.rep}</span>`;
+  hide('publishScreen');hide('gameScreen');show('resultScreen');
+  if(S.chapter===2&&news&&news.type==='best')setTimeout(()=>sfx.reveal(),500);
+}
+
+/* ============================================================
+   事件绑定
+   ============================================================ */
+document.querySelectorAll('.ch-card').forEach(()=>{});
+$('startBtn').addEventListener('click',startGame);
+$('backBtn').addEventListener('click',()=>{S.running=false;clearInterval(S.timer);hide('gameScreen');renderChapters();show('titleScreen')});
+$('againBtn').addEventListener('click',()=>openBrief(S.chapter));
+$('missAgainBtn').addEventListener('click',startGame);
+$('missBackBtn').addEventListener('click',()=>{renderChapters();hide('missScreen');show('titleScreen')});
+$('resBackBtn').addEventListener('click',()=>{renderChapters();hide('resultScreen');show('titleScreen')});
+$('pubBackBtn').addEventListener('click',()=>{hide('publishScreen');show('gameScreen');S.running=true;clearInterval(S.timer);S.timer=setInterval(()=>{if(!S.running)return;S.time=Math.max(0,S.time-.1);if(Math.ceil(S.time)<S.lastTick){S.lastTick=Math.ceil(S.time);if(S.time<=15)sfx.tick()}updateHUD();if(S.time<=0){S.running=false;clearInterval(S.timer);showMiss()}},100)});
+$('resetBtn').addEventListener('click',()=>{if(confirm('确定清除所有通关进度？')){localStorage.removeItem('twophotos_progress');S.cleared={};S.best={};renderChapters()}});
+
+$('toolFlip').addEventListener('click',()=>setTool('flip'));
+$('toolBlend').addEventListener('click',()=>setTool('blend'));
+$('toolZoom').addEventListener('click',()=>setTool('zoom'));
+$('toolBright').addEventListener('click',()=>setTool('bright'));
+$('brightSlider').addEventListener('input',e=>{
+  S.bright=+e.target.value;$('brightVal').textContent=S.bright+'%';
+  $('darkLayer').classList.toggle('lit',S.bright>=70);
+  $('toolBright').classList.toggle('on',S.bright>=70);
+});
+
+const wrap=$('imgWrap');
+wrap.addEventListener('pointermove',updateLens);
+wrap.addEventListener('pointerleave',()=>{$('lens').style.display='none'});
+wrap.addEventListener('click',e=>{
+  if(!S.running)return;
+  const r=wrap.getBoundingClientRect();
+  checkHotspot((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100);
+});
+
+$('newsCards').innerHTML='';
+function renderNews(){
+  const c=CH[S.chapter];
+  $('newsCards').innerHTML=c.news.map((n,i)=>`<div class="news-card" data-i="${i}"><div class="hl">${n.tag}. ${n.t}</div><div class="hint">点击以这个标题发稿 →</div></div>`).join('');
+  document.querySelectorAll('.news-card').forEach(el=>el.addEventListener('click',()=>{sfx.click();showOutcome(CH[S.chapter].news[+el.dataset.i])}));
+}
+// render news per chapter dynamically by wrapping openPublish
+const _openPublish=openPublish;
+openPublish=function(){renderNews();_openPublish()};
+$('publishBtn').addEventListener('click',()=>{renderNews();openPublish()});
+
+$('secretBtn').addEventListener('click',()=>{
+  sfx.bass();
+  const c=CH[S.chapter];
+  showOutcome({tag:'隐藏',t:c.news[2].t,type:'good',title:c.news[2].title,story:c.news[2].story});
+});
+
+renderChapters();
+</script>
+</body>
+</html>
